@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     pages: Page;
     products: Product;
+    'product-categories': ProductCategory;
     partners: Partner;
     posts: Post;
     'payload-kv': PayloadKv;
@@ -84,6 +85,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
+    'product-categories': ProductCategoriesSelect<false> | ProductCategoriesSelect<true>;
     partners: PartnersSelect<false> | PartnersSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -198,26 +200,75 @@ export interface Page {
 export interface Product {
   id: number;
   name: string;
-  description: string;
   /**
-   * e.g. "30+ Products" or "5+ Solutions"
+   * e.g. ricoh-im-c3002
    */
-  count?: string | null;
+  slug: string;
   /**
-   * Internal link path, e.g. /products/office-printing-solutions
+   * e.g. Ricoh, Zebra, HP
    */
-  href?: string | null;
+  brand: string;
+  category: number | ProductCategory;
   /**
-   * Name of the Lucide React icon to display (e.g. Printer, Factory, Barcode).
+   * e.g. Colour MFP, Industrial Label Printer
    */
-  icon?: string | null;
+  subCategory?: string | null;
   /**
-   * Hex color used for the card accent.
+   * 1-2 sentence summary for cards and listings.
    */
-  color?: string | null;
+  shortDescription?: string | null;
+  description?: string | null;
+  keyFeatures?:
+    | {
+        feature: string;
+        id?: string | null;
+      }[]
+    | null;
+  specifications?:
+    | {
+        label: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  overview?: string | null;
+  useCases?: string | null;
+  whyChoose?: string | null;
+  compatibleMedia?: string | null;
+  relatedProducts?: (number | Product)[] | null;
   /**
-   * Lower numbers appear first.
+   * Featured products appear on the homepage.
    */
+  featured?: boolean | null;
+  published?: boolean | null;
+  order?: number | null;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-categories".
+ */
+export interface ProductCategory {
+  id: number;
+  name: string;
+  /**
+   * e.g. office-printing
+   */
+  slug: string;
+  description?: string | null;
+  heroHeading?: string | null;
+  heroSubheading?: string | null;
+  intro?: string | null;
+  brands?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
+  productCount?: string | null;
   order?: number | null;
   updatedAt: string;
   createdAt: string;
@@ -307,6 +358,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'products';
         value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'product-categories';
+        value: number | ProductCategory;
       } | null)
     | ({
         relationTo: 'partners';
@@ -419,11 +474,56 @@ export interface PagesSelect<T extends boolean = true> {
  */
 export interface ProductsSelect<T extends boolean = true> {
   name?: T;
+  slug?: T;
+  brand?: T;
+  category?: T;
+  subCategory?: T;
+  shortDescription?: T;
   description?: T;
-  count?: T;
-  href?: T;
-  icon?: T;
-  color?: T;
+  keyFeatures?:
+    | T
+    | {
+        feature?: T;
+        id?: T;
+      };
+  specifications?:
+    | T
+    | {
+        label?: T;
+        value?: T;
+        id?: T;
+      };
+  overview?: T;
+  useCases?: T;
+  whyChoose?: T;
+  compatibleMedia?: T;
+  relatedProducts?: T;
+  featured?: T;
+  published?: T;
+  order?: T;
+  metaTitle?: T;
+  metaDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "product-categories_select".
+ */
+export interface ProductCategoriesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  description?: T;
+  heroHeading?: T;
+  heroSubheading?: T;
+  intro?: T;
+  brands?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  productCount?: T;
   order?: T;
   updatedAt?: T;
   createdAt?: T;

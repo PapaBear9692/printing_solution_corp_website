@@ -10,10 +10,19 @@ import { generateThemeCSS } from '@/lib/generateThemeCSS'
 import './globals.css'
 
 async function getThemeData() {
+  // During static build, the local API isn't reachable — skip to avoid hangs
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return null
+  }
+
   try {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 3000)
     const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'}/api/globals/theme`, {
       next: { revalidate: 60 },
+      signal: controller.signal,
     })
+    clearTimeout(timeout)
     if (!res.ok) return null
     const data = await res.json()
     return data

@@ -109,7 +109,11 @@ const fallbackPosts = [
 
 export default async function HomePage() {
   const [products, partners, posts] = await Promise.all([
-    fetchCollection('products', { sort: 'order', fallbackData: fallbackProducts }),
+    fetchCollection('products', {
+      sort: 'order',
+      where: { featured: { equals: true } },
+      fallbackData: fallbackProducts,
+    }),
     fetchCollection('partners', { sort: 'order', fallbackData: fallbackPartners }),
     fetchCollection('posts', { sort: '-publishedDate', fallbackData: fallbackPosts }),
   ])

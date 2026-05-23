@@ -72,8 +72,13 @@ const fallbackProducts = [
   },
 ]
 
+function isCategoryCard(product) {
+  return product.icon && product.color && product.count
+}
+
 export function ProductsShowcase({ products }) {
   const data = products?.length ? products : fallbackProducts
+  const isDbProducts = data.length > 0 && !isCategoryCard(data[0])
   const [inView, setInView] = useState(false)
   const ref = useRef(null)
 
@@ -98,15 +103,51 @@ export function ProductsShowcase({ products }) {
       <div className="container">
         <div className="text-center max-w-3xl mx-auto mb-12">
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Discover Our Complete Product Range
+            {isDbProducts ? 'Featured Products' : 'Discover Our Complete Product Range'}
           </h2>
           <p className="mt-4 text-lg text-text-muted">
-            From desktop printers to production presses — we supply, install, and support the full spectrum of printing technology solutions.
+            {isDbProducts
+              ? 'Hand-picked solutions from our catalogue — chosen for their performance, reliability, and popularity with Bangladeshi businesses.'
+              : 'From desktop printers to production presses — we supply, install, and support the full spectrum of printing technology solutions.'}
           </p>
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {data.map((product, i) => {
+            if (isDbProducts) {
+              const catSlug = typeof product.category === 'object'
+                ? product.category?.slug
+                : product.categorySlug
+              const href = `/products/${catSlug || 'all'}/${product.slug}`
+              return (
+                <Link
+                  key={product.slug || product.id}
+                  href={href}
+                  className={`group block rounded-xl border border-surface-border bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-secondary/30 ${
+                    inView ? 'animate-fade-in-up' : 'opacity-0'
+                  }`}
+                  style={{ animationDelay: `${(i + 1) * 120}ms` }}
+                >
+                  <div className="space-y-2">
+                    <p className="text-sm font-semibold" style={{ color: 'var(--secondary)' }}>
+                      {product.brand}
+                    </p>
+                    <p className="text-xs uppercase tracking-wider text-text-muted">
+                      {typeof product.category === 'object'
+                        ? product.category?.name
+                        : product.category}
+                    </p>
+                    <h3 className="text-base font-bold text-foreground leading-snug group-hover:text-secondary transition-colors">
+                      {product.name}
+                    </h3>
+                    {product.shortDescription && (
+                      <p className="text-sm text-text-muted line-clamp-2">{product.shortDescription}</p>
+                    )}
+                  </div>
+                </Link>
+              )
+            }
+
             const Icon = iconMap[product.icon] || Printer
             return (
               <div
@@ -116,7 +157,6 @@ export function ProductsShowcase({ products }) {
                 }`}
                 style={{ animationDelay: `${(i + 1) * 120}ms` }}
               >
-                {/* Icon area with color */}
                 <div
                   className="h-40 flex items-center justify-center relative overflow-hidden"
                   style={{ backgroundColor: `${product.color}10` }}
@@ -127,7 +167,6 @@ export function ProductsShowcase({ products }) {
                   >
                     <Icon className="h-10 w-10" style={{ color: product.color }} />
                   </div>
-                  {/* Subtle pattern */}
                   <div className="absolute inset-0 opacity-5">
                     <svg width="100%" height="100%">
                       <defs>
@@ -165,7 +204,6 @@ export function ProductsShowcase({ products }) {
           })}
         </div>
 
-        {/* Bottom CTA */}
         <div className="mt-12 text-center">
           <p className="text-foreground font-semibold mb-2">Can&apos;t find what you&apos;re looking for?</p>
           <p className="text-text-muted text-sm mb-6">
@@ -177,7 +215,7 @@ export function ProductsShowcase({ products }) {
               className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm font-semibold rounded-xl text-white transition-all hover:-translate-y-0.5"
               style={{ backgroundColor: 'var(--secondary)' }}
             >
-              Browse Full Catalogue
+              {isDbProducts ? 'Browse All Products' : 'Browse Full Catalogue'}
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link

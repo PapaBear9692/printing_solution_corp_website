@@ -7,7 +7,7 @@ export const Products: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'count', 'updatedAt'],
+    defaultColumns: ['name', 'brand', 'category', 'featured', 'order'],
   },
   fields: [
     {
@@ -17,55 +17,138 @@ export const Products: CollectionConfig = {
       required: true,
     },
     {
-      name: 'description',
-      type: 'textarea',
-      label: 'Description',
+      name: 'slug',
+      type: 'text',
+      label: 'URL Slug',
+      required: true,
+      unique: true,
+      admin: {
+        description: 'e.g. ricoh-im-c3002',
+      },
+    },
+    {
+      name: 'brand',
+      type: 'text',
+      label: 'Brand',
+      required: true,
+      admin: {
+        description: 'e.g. Ricoh, Zebra, HP',
+      },
+    },
+    {
+      name: 'category',
+      type: 'relationship',
+      relationTo: 'product-categories',
+      label: 'Category',
       required: true,
     },
     {
-      name: 'count',
+      name: 'subCategory',
       type: 'text',
-      label: 'Product Count Label',
-      defaultValue: '10+ Products',
+      label: 'Sub-Category',
       admin: {
-        description: 'e.g. "30+ Products" or "5+ Solutions"',
+        description: 'e.g. Colour MFP, Industrial Label Printer',
       },
     },
     {
-      name: 'href',
-      type: 'text',
-      label: 'URL Path',
-      defaultValue: '/products',
+      name: 'shortDescription',
+      type: 'textarea',
+      label: 'Short Description',
       admin: {
-        description: 'Internal link path, e.g. /products/office-printing-solutions',
+        description: '1-2 sentence summary for cards and listings.',
       },
     },
     {
-      name: 'icon',
-      type: 'text',
-      label: 'Lucide Icon Name',
-      defaultValue: 'Printer',
+      name: 'description',
+      type: 'textarea',
+      label: 'Full Description',
+    },
+    {
+      name: 'keyFeatures',
+      type: 'array',
+      label: 'Key Features',
+      fields: [
+        {
+          name: 'feature',
+          type: 'text',
+          required: true,
+        },
+      ],
+    },
+    {
+      name: 'specifications',
+      type: 'array',
+      label: 'Technical Specifications',
+      fields: [
+        {
+          name: 'label',
+          type: 'text',
+          required: true,
+        },
+        {
+          name: 'value',
+          type: 'text',
+          required: true,
+        },
+      ],
+    },
+    {
+      name: 'overview',
+      type: 'textarea',
+      label: 'Product Overview',
+    },
+    {
+      name: 'useCases',
+      type: 'textarea',
+      label: 'Use Cases',
+    },
+    {
+      name: 'whyChoose',
+      type: 'textarea',
+      label: 'Why Choose from SPSL',
+    },
+    {
+      name: 'compatibleMedia',
+      type: 'textarea',
+      label: 'Compatible Media & Consumables',
+    },
+    {
+      name: 'relatedProducts',
+      type: 'relationship',
+      relationTo: 'products',
+      hasMany: true,
+      label: 'Related Products',
+    },
+    {
+      name: 'featured',
+      type: 'checkbox',
+      label: 'Featured Product',
+      defaultValue: false,
       admin: {
-        description: 'Name of the Lucide React icon to display (e.g. Printer, Factory, Barcode).',
+        description: 'Featured products appear on the homepage.',
       },
     },
     {
-      name: 'color',
-      type: 'text',
-      label: 'Theme Color',
-      defaultValue: '#2563eb',
-      admin: {
-        description: 'Hex color used for the card accent.',
-      },
+      name: 'published',
+      type: 'checkbox',
+      label: 'Published',
+      defaultValue: true,
     },
     {
       name: 'order',
       type: 'number',
       label: 'Display Order',
       defaultValue: 0,
-      admin: {
-        description: 'Lower numbers appear first.',
-      },
+    },
+    {
+      name: 'metaTitle',
+      type: 'text',
+      label: 'Meta Title',
+    },
+    {
+      name: 'metaDescription',
+      type: 'textarea',
+      label: 'Meta Description',
     },
   ],
 }
