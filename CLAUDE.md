@@ -196,3 +196,37 @@ When implementing features for this site:
 - **Content positioning**: More left-aligned editorial feel; less centered "SaaS" symmetry
 - **Animation**: Keep the same motion language (fade-in-up, float, shimmer) but slow down slightly for a more tactile, physical feel (e.g., `fade-in-up` 0.9s instead of 0.7s)
 - **Glass effects**: Reduce blur intensity slightly (`16px` instead of `20px`) to feel more like frosted acetate than digital glass
+
+## Navbar Requirements
+
+The site navbar **must always render with a solid white background** (`bg-white`) regardless of the active theme or color mode.
+- Do **not** use `bg-background`, `bg-background/80`, or the `.glass` utility on the navbar.
+- Use `border-gray-200` for the navbar border so it remains visible on white.
+- The mobile menu drawer must also use `bg-white`.
+- Nav link colors should remain readable on white (default theme text colors are dark enough).
+
+## Back-Navigation Content Loading Fix
+
+A common bug in Next.js App Router with client components that start at `opacity: 0` (scroll-triggered animations) is that pressing the browser **Back** button can restore a page where content remains invisible because React/IntersectionObserver state does not re-initialize correctly.
+
+### Fix
+
+A `PageTransitionWrapper` client component forces a full remount of page content on every route change by applying `key={pathname}`:
+
+```jsx
+// src/components/PageTransitionWrapper.jsx
+'use client'
+import { usePathname } from 'next/navigation'
+
+export function PageTransitionWrapper({ children }) {
+  const pathname = usePathname()
+  return <div key={pathname}>{children}</div>
+}
+```
+
+This wrapper is placed around `{children}` inside the root layout (`src/app/(frontend)/layout.jsx`).
+
+### Why this works
+- Next.js App Router persists layouts across navigations and can reuse component state.
+- Client components with `useEffect` + `IntersectionObserver` may not re-fire their entrance animations when the browser restores the page from the back-forward cache.
+- Forcing a remount via `key={pathname}` guarantees all `useEffect` hooks and observers run fresh, ensuring content is never stuck at `opacity: 0`.
