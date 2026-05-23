@@ -61,7 +61,7 @@ export function Navbar() {
                 {productCategories.map((cat) => (
                   <Link
                     key={cat.slug}
-                    href={`/products/${cat.slug}`}
+                    href={`/products?category=${cat.slug}`}
                     className="block px-4 py-2.5 text-sm text-text-secondary hover:text-primary hover:bg-surface-hover transition-colors"
                   >
                     {cat.name}

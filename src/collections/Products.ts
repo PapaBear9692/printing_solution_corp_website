@@ -28,19 +28,43 @@ export const Products: CollectionConfig = {
     },
     {
       name: 'brand',
-      type: 'text',
+      type: 'relationship',
+      relationTo: 'brands',
       label: 'Brand',
       required: true,
-      admin: {
-        description: 'e.g. Ricoh, Zebra, HP',
-      },
     },
     {
       name: 'category',
       type: 'relationship',
       relationTo: 'product-categories',
-      label: 'Category',
+      label: 'Categories',
       required: true,
+      hasMany: true,
+    },
+    {
+      name: 'thumbnail',
+      type: 'relationship',
+      relationTo: 'media',
+      label: 'Thumbnail Image',
+      admin: {
+        description: 'Primary image shown in product cards and as the first image on the detail page.',
+      },
+    },
+    {
+      name: 'images',
+      type: 'array',
+      label: 'Product Gallery Images',
+      fields: [
+        {
+          name: 'image',
+          type: 'relationship',
+          relationTo: 'media',
+          required: true,
+        },
+      ],
+      admin: {
+        description: 'Additional images for the product detail page gallery.',
+      },
     },
     {
       name: 'subCategory',

@@ -1,12 +1,11 @@
 import { fetchCollection } from '@/lib/fetchWithFallback'
 import { fallbackCategories, fallbackProducts } from '@/lib/productFallbackData'
-import { Breadcrumbs } from './Breadcrumbs'
-import { BrandPills } from './BrandPills'
-import { ProductFilters } from './ProductFilters'
-import { ProductCard } from './ProductCard'
+import { ProductListingClient } from './ProductListingClient'
 
-export async function ProductListing({ categorySlug, searchParams }) {
-  const activeBrand = searchParams?.brand || ''
+export async function ProductListing({ searchParams }) {
+  const sp = await searchParams
+  const initialCategory = sp?.category || ''
+  const initialBrand = sp?.brand || ''
 
   // Fetch categories from DB with fallback
   const dbCategories = await fetchCollection('product-categories', {
@@ -14,137 +13,117 @@ export async function ProductListing({ categorySlug, searchParams }) {
     fallbackData: fallbackCategories,
   })
 
-  // Normalize categories
-  const categories = dbCategories.map((c) =>
-    c.slug
-      ? c
-      : { ...c, slug: c.slug || c.name?.toLowerCase().replace(/\s+/g, '-') },
-  )
+  const categories = dbCategories.map((c) => ({
+    ...c,
+    slug: c.slug || c.name?.toLowerCase().replace(/\s+/g, '-'),
+  }))
 
-  // Build product query
-  const where = { published: { equals: true } }
-  if (categorySlug) {
-    const categoryObj = categories.find((c) => c.slug === categorySlug)
-    if (categoryObj?.id) {
-      where.category = { equals: categoryObj.id }
-    }
-  }
+  // Fetch brands from DB with fallback
+  const dbBrands = await fetchCollection('brands', {
+    sort: 'name',
+    fallbackData: [],
+  })
 
-  // Fetch products from DB with fallback
+  // Build a map of brand IDs to names for normalization
+  const brandMap = new Map()
+  dbBrands.forEach((b) => {
+    if (b.id) brandMap.set(String(b.id), b.name)
+    if (b.slug) brandMap.set(b.slug, b.name)
+  })
+
+  // Fetch all products from DB with fallback
   const dbProducts = await fetchCollection('products', {
     sort: 'order',
-    where,
-    depth: 1,
+    where: { published: { equals: true } },
+    depth: 2,
     fallbackData: fallbackProducts.map((p) => ({
       ...p,
       category: p.categorySlug,
     })),
   })
 
-  // Normalize products
-  const products = dbProducts
-    .map((p) => {
-      const cat =
-        typeof p.category === 'object' && p.category?.slug
-          ? p.category
-          : categories.find(
-              (c) =>
-                c.id === p.category ||
-                c.slug === p.category ||
-                c.name === p.category,
-            )
-      return {
-        ...p,
-        categorySlug: cat?.slug || p.categorySlug || '',
-        category: cat || p.category,
-      }
-    })
-    .filter((p) => {
-      if (categorySlug && p.categorySlug !== categorySlug) return false
-      if (activeBrand && p.brand !== activeBrand) return false
-      return true
-    })
-
-  // Extract unique brands from visible products
-  const allBrands = Array.from(new Set(products.map((p) => p.brand))).sort()
-
-  // Breadcrumb items
-  const breadcrumbItems = [{ label: 'Home', href: '/' }, { label: 'Products', href: '/products' }]
-  if (categorySlug) {
-    const cat = categories.find((c) => c.slug === categorySlug)
-    if (cat) {
-      breadcrumbItems.push({ label: cat.name, href: `/products/${cat.slug}` })
+  // Normalize products into a consistent shape
+  const products = dbProducts.map((p) => {
+    // Brand normalization
+    let brandName = ''
+    if (typeof p.brand === 'object' && p.brand?.name) {
+      brandName = p.brand.name
+    } else if (typeof p.brand === 'number' || typeof p.brand === 'string') {
+      brandName = brandMap.get(String(p.brand)) || p.brandName || ''
+    } else {
+      brandName = p.brandName || p.brand || ''
     }
-  }
-  if (activeBrand) {
-    breadcrumbItems.push({ label: activeBrand })
-  }
 
-  const currentCategory = categories.find((c) => c.slug === categorySlug)
-  const pageTitle = currentCategory?.name || 'All Products'
-  const pageDescription =
-    currentCategory?.intro ||
-    'Explore SPSL\'s complete range of printing solutions in Bangladesh — office MFPs, production presses, wide-format, barcode & label, pre-press systems, and print management software.'
+    // Category normalization (now supports multiple categories)
+    let categorySlugs = []
+    let categoryName = ''
+    let categorySlug = ''
+
+    if (Array.isArray(p.category)) {
+      // Multiple categories from DB
+      p.category.forEach((cat) => {
+        if (typeof cat === 'object' && cat?.slug) {
+          categorySlugs.push(cat.slug)
+          if (!categoryName) categoryName = cat.name
+          if (!categorySlug) categorySlug = cat.slug
+        } else if (typeof cat === 'string' || typeof cat === 'number') {
+          const found = categories.find((c) => String(c.id) === String(cat))
+          if (found) {
+            categorySlugs.push(found.slug)
+            if (!categoryName) categoryName = found.name
+            if (!categorySlug) categorySlug = found.slug
+          }
+        }
+      })
+    } else if (typeof p.category === 'object' && p.category?.slug) {
+      // Single category object from DB
+      categorySlugs.push(p.category.slug)
+      categoryName = p.category.name
+      categorySlug = p.category.slug
+    } else if (typeof p.category === 'string') {
+      // Fallback data string
+      const found = categories.find((c) => c.slug === p.category || c.name === p.category)
+      if (found) {
+        categorySlugs.push(found.slug)
+        categoryName = found.name
+        categorySlug = found.slug
+      } else {
+        categorySlugs.push(p.category)
+        categoryName = p.category
+        categorySlug = p.categorySlug || p.category
+      }
+    }
+
+    // Thumbnail normalization
+    const thumbnail =
+      typeof p.thumbnail === 'object' && p.thumbnail?.url ? p.thumbnail : null
+
+    // Images normalization
+    const images = Array.isArray(p.images)
+      ? p.images.filter((item) => item && (item.image || item.url))
+      : []
+
+    return {
+      ...p,
+      brandName,
+      categoryName,
+      categorySlug,
+      categorySlugs,
+      thumbnail,
+      images,
+    }
+  })
+
+  // Extract unique brands from all products
+  const allBrands = Array.from(new Set(products.map((p) => p.brandName).filter(Boolean))).sort()
 
   return (
-    <div className="py-12 md:py-16 bg-background min-h-screen">
-      <div className="container">
-        {/* Brand Pills */}
-        <div className="mb-6">
-          <BrandPills
-            brands={allBrands}
-            activeBrand={activeBrand}
-            baseHref={categorySlug ? `/products/${categorySlug}` : '/products'}
-          />
-        </div>
-
-        {/* Breadcrumbs */}
-        <div className="mb-8">
-          <Breadcrumbs items={breadcrumbItems} />
-        </div>
-
-        {/* Page Header */}
-        <div className="mb-10">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-foreground">
-            {pageTitle}
-          </h1>
-          <p className="mt-3 text-lg text-text-muted max-w-3xl">{pageDescription}</p>
-        </div>
-
-        {/* Content Grid */}
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Left Sidebar Filters */}
-          <aside className="w-full lg:w-64 flex-shrink-0">
-            <ProductFilters
-              categories={categories}
-              brands={allBrands}
-              activeCategory={categorySlug}
-              activeBrand={activeBrand}
-            />
-          </aside>
-
-          {/* Product Grid */}
-          <div className="flex-1">
-            {products.length > 0 ? (
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                {products.map((product) => (
-                  <ProductCard key={product.slug || product.id} product={product} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-center py-20">
-                <p className="text-text-muted">No products found matching your filters.</p>
-                <a
-                  href={categorySlug ? `/products/${categorySlug}` : '/products'}
-                  className="inline-block mt-4 text-secondary hover:text-primary transition-colors"
-                >
-                  Clear filters
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+    <ProductListingClient
+      products={products}
+      categories={categories}
+      brands={allBrands}
+      initialCategory={initialCategory}
+      initialBrand={initialBrand}
+    />
   )
 }

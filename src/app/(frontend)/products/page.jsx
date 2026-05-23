@@ -1,4 +1,6 @@
 import { ProductListing } from '@/components/ProductListing'
+import { PageHero } from '@/components/PageHero'
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 
 export const metadata = {
   title: 'Products | SPSL',
@@ -7,6 +9,21 @@ export const metadata = {
 }
 
 export default async function ProductsPage({ searchParams }) {
-  const params = await searchParams
-  return <ProductListing categorySlug={''} searchParams={params} />
+  return (
+    <>
+      <PageHero
+        title="All Products"
+        accentWord="Products"
+        subtitle="Browse our complete catalogue of printing technology solutions — from office MFPs to industrial production presses, barcode systems, and wide-format printers."
+      >
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Products' },
+          ]}
+        />
+      </PageHero>
+      <ProductListing searchParams={searchParams} />
+    </>
+  )
 }

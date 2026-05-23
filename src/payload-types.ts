@@ -72,6 +72,7 @@ export interface Config {
     pages: Page;
     products: Product;
     'product-categories': ProductCategory;
+    brands: Brand;
     partners: Partner;
     posts: Post;
     'payload-kv': PayloadKv;
@@ -86,6 +87,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
     'product-categories': ProductCategoriesSelect<false> | ProductCategoriesSelect<true>;
+    brands: BrandsSelect<false> | BrandsSelect<true>;
     partners: PartnersSelect<false> | PartnersSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -204,11 +206,21 @@ export interface Product {
    * e.g. ricoh-im-c3002
    */
   slug: string;
+  brand: number | Brand;
+  category: (number | ProductCategory)[];
   /**
-   * e.g. Ricoh, Zebra, HP
+   * Primary image shown in product cards and as the first image on the detail page.
    */
-  brand: string;
-  category: number | ProductCategory;
+  thumbnail?: (number | null) | Media;
+  /**
+   * Additional images for the product detail page gallery.
+   */
+  images?:
+    | {
+        image: number | Media;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * e.g. Colour MFP, Industrial Label Printer
    */
@@ -244,6 +256,20 @@ export interface Product {
   order?: number | null;
   metaTitle?: string | null;
   metaDescription?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands".
+ */
+export interface Brand {
+  id: number;
+  name: string;
+  /**
+   * e.g. ricoh, zebra, hp
+   */
+  slug: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -364,6 +390,10 @@ export interface PayloadLockedDocument {
         value: number | ProductCategory;
       } | null)
     | ({
+        relationTo: 'brands';
+        value: number | Brand;
+      } | null)
+    | ({
         relationTo: 'partners';
         value: number | Partner;
       } | null)
@@ -477,6 +507,13 @@ export interface ProductsSelect<T extends boolean = true> {
   slug?: T;
   brand?: T;
   category?: T;
+  thumbnail?: T;
+  images?:
+    | T
+    | {
+        image?: T;
+        id?: T;
+      };
   subCategory?: T;
   shortDescription?: T;
   description?: T;
@@ -525,6 +562,16 @@ export interface ProductCategoriesSelect<T extends boolean = true> {
       };
   productCount?: T;
   order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands_select".
+ */
+export interface BrandsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
 }

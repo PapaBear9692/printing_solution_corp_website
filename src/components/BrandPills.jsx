@@ -1,12 +1,10 @@
 'use client'
 
-import Link from 'next/link'
-
-export function BrandPills({ brands, activeBrand, baseHref }) {
+export function BrandPills({ brands, activeBrand, onBrandChange }) {
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
-      <Link
-        href={baseHref}
+      <button
+        onClick={() => onBrandChange('')}
         className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-medium transition-all ${
           !activeBrand
             ? 'bg-primary text-white'
@@ -14,11 +12,11 @@ export function BrandPills({ brands, activeBrand, baseHref }) {
         }`}
       >
         All Brands
-      </Link>
+      </button>
       {brands.map((brand) => (
-        <Link
+        <button
           key={brand}
-          href={`${baseHref}?brand=${encodeURIComponent(brand)}`}
+          onClick={() => onBrandChange(brand)}
           className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-medium transition-all ${
             activeBrand === brand
               ? 'bg-primary text-white'
@@ -26,7 +24,7 @@ export function BrandPills({ brands, activeBrand, baseHref }) {
           }`}
         >
           {brand}
-        </Link>
+        </button>
       ))}
     </div>
   )

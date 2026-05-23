@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { fetchCollection } from '@/lib/fetchWithFallback'
 import { fallbackProducts, fallbackCategories } from '@/lib/productFallbackData'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
+import { ProductImageSlider } from '@/components/ProductImageSlider'
 import { ArrowRight, Phone, Mail, FileText } from 'lucide-react'
 
 export async function generateMetadata({ params }) {
@@ -24,36 +25,71 @@ export default async function ProductDetailPage({ params }) {
     fallbackData: fallbackProducts,
   })
 
-  const product = dbProducts.find(
-    (p) =>
-      p.slug === slug ||
-      (typeof p.category === 'object' && p.category?.slug === category),
-  )
+  const product = dbProducts.find((p) => p.slug === slug)
 
   if (!product) {
     notFound()
   }
 
-  // Normalize category
-  let categorySlug = category
-  let categoryName = ''
-  if (typeof product.category === 'object' && product.category) {
-    categorySlug = product.category.slug || category
-    categoryName = product.category.name || ''
+  // Normalize brand
+  let brandName = ''
+  if (typeof product.brand === 'object' && product.brand?.name) {
+    brandName = product.brand.name
+  } else if (typeof product.brand === 'string') {
+    brandName = product.brand
+  }
+
+  // Normalize categories (supports multiple)
+  let categorySlugs = []
+  let categoryNames = []
+  let primaryCategorySlug = category
+  let primaryCategoryName = ''
+
+  if (Array.isArray(product.category)) {
+    product.category.forEach((cat) => {
+      if (typeof cat === 'object' && cat?.slug) {
+        categorySlugs.push(cat.slug)
+        categoryNames.push(cat.name)
+        if (!primaryCategoryName) {
+          primaryCategoryName = cat.name
+          primaryCategorySlug = cat.slug
+        }
+      } else if (typeof cat === 'string') {
+        const found = fallbackCategories.find((c) => c.slug === cat)
+        categorySlugs.push(found?.slug || cat)
+        categoryNames.push(found?.name || cat)
+        if (!primaryCategoryName) {
+          primaryCategoryName = found?.name || cat
+          primaryCategorySlug = found?.slug || cat
+        }
+      }
+    })
+  } else if (typeof product.category === 'object' && product.category?.slug) {
+    categorySlugs.push(product.category.slug)
+    categoryNames.push(product.category.name)
+    primaryCategoryName = product.category.name
+    primaryCategorySlug = product.category.slug
   } else if (typeof product.category === 'string') {
-    const cat = fallbackCategories.find((c) => c.slug === product.category)
-    categorySlug = cat?.slug || product.category
-    categoryName = cat?.name || product.category
-  } else {
-    categoryName = product.categorySlug || category
+    const found = fallbackCategories.find((c) => c.slug === product.category)
+    categorySlugs.push(found?.slug || product.category)
+    categoryNames.push(found?.name || product.category)
+    primaryCategoryName = found?.name || product.category
+    primaryCategorySlug = found?.slug || product.category
+  }
+
+  // If still no category name, use the URL param
+  if (!primaryCategoryName) {
+    const urlCat = fallbackCategories.find((c) => c.slug === category)
+    primaryCategoryName = urlCat?.name || category
+    primaryCategorySlug = category
   }
 
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
     { label: 'Products', href: '/products' },
     {
-      label: categoryName || 'Products',
-      href: `/products/${categorySlug}`,
+      label: primaryCategoryName || 'Products',
+      href: `/products?category=${primaryCategorySlug}`,
     },
     { label: product.name },
   ]
@@ -70,6 +106,15 @@ export default async function ProductDetailPage({ params }) {
       )
     : []
 
+  // Thumbnail and images for slider
+  const thumbnail =
+    typeof product.thumbnail === 'object' && product.thumbnail?.url
+      ? product.thumbnail
+      : null
+  const images = Array.isArray(product.images)
+    ? product.images.filter((item) => item && (item.image || item.url))
+    : []
+
   return (
     <div className="py-12 md:py-16 bg-background min-h-screen">
       <div className="container">
@@ -78,17 +123,27 @@ export default async function ProductDetailPage({ params }) {
           <Breadcrumbs items={breadcrumbItems} />
         </div>
 
-        {/* Hero Section */}
-        <div className="mb-12">
-          <div className="max-w-4xl">
+        {/* Product Info Row — Image Slider + Product Details */}
+        <div className="grid lg:grid-cols-2 gap-10 mb-16">
+          {/* Left — Image Slider */}
+          <div>
+            <ProductImageSlider
+              images={images}
+              thumbnail={thumbnail}
+              alt={product.name}
+            />
+          </div>
+
+          {/* Right — Product Info */}
+          <div className="flex flex-col justify-center">
             <p
               className="text-sm font-semibold uppercase tracking-wider mb-2"
               style={{ color: 'var(--secondary)' }}
             >
-              {product.brand}
+              {brandName}
             </p>
             <p className="text-sm text-text-muted mb-3">
-              {product.subCategory || categoryName}
+              {product.subCategory || primaryCategoryName}
             </p>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight text-foreground mb-6">
               {product.name}
@@ -98,7 +153,7 @@ export default async function ProductDetailPage({ params }) {
                 {product.shortDescription}
               </p>
             )}
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col sm:flex-row gap-4 mb-8">
               <Link
                 href="/contact"
                 className="inline-flex items-center justify-center gap-2 px-8 py-4 text-sm font-semibold rounded-xl text-white transition-all hover:-translate-y-0.5"
@@ -115,6 +170,29 @@ export default async function ProductDetailPage({ params }) {
                 Call 16745
               </a>
             </div>
+
+            {/* Key Features (compact) */}
+            {features.length > 0 && (
+              <div>
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-foreground mb-3">
+                  Key Features
+                </h3>
+                <ul className="space-y-2">
+                  {features.slice(0, 5).map((feature, i) => (
+                    <li
+                      key={i}
+                      className="flex items-start gap-3 text-text-secondary"
+                    >
+                      <span
+                        className="mt-1.5 h-1.5 w-1.5 rounded-full flex-shrink-0"
+                        style={{ backgroundColor: 'var(--secondary)' }}
+                      />
+                      <span className="text-sm">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
 
@@ -122,7 +200,7 @@ export default async function ProductDetailPage({ params }) {
         <div className="grid lg:grid-cols-3 gap-10">
           {/* Left Column */}
           <div className="lg:col-span-2 space-y-12">
-            {/* Key Features */}
+            {/* Key Features (full) */}
             {features.length > 0 && (
               <section>
                 <h2 className="text-2xl font-bold text-foreground mb-6">

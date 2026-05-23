@@ -10,6 +10,7 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Products } from './collections/Products'
 import { ProductCategories } from './collections/ProductCategories'
+import { Brands } from './collections/Brands'
 import { Partners } from './collections/Partners'
 import { Posts } from './collections/Posts'
 import { Theme } from './globals/Theme'
@@ -25,7 +26,7 @@ export default buildConfig({
       importMapFile: path.resolve(__dirname, 'importMap.js'),
     },
   },
-  collections: [Users, Media, Pages, Products, ProductCategories, Partners, Posts],
+  collections: [Users, Media, Pages, Products, ProductCategories, Brands, Partners, Posts],
   globals: [Theme, Homepage],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
