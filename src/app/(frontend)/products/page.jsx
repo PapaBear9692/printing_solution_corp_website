@@ -15,14 +15,15 @@ export default async function ProductsPage({ searchParams }) {
         title="All Products"
         accentWord="Products"
         subtitle="Browse our complete catalogue of printing technology solutions — from office MFPs to industrial production presses, barcode systems, and wide-format printers."
-      >
+      />
+      <div className="container pt-8">
         <Breadcrumbs
           items={[
             { label: 'Home', href: '/' },
             { label: 'Products' },
           ]}
         />
-      </PageHero>
+      </div>
       <ProductListing searchParams={searchParams} />
     </>
   )

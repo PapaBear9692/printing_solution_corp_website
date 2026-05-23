@@ -125,13 +125,30 @@ export default async function ProductDetailPage({ params }) {
 
         {/* Product Info Row — Image Slider + Product Details */}
         <div className="grid lg:grid-cols-2 gap-10 mb-16">
-          {/* Left — Image Slider */}
-          <div>
+          {/* Left — Image Slider + CTAs */}
+          <div className="space-y-6">
             <ProductImageSlider
               images={images}
               thumbnail={thumbnail}
               alt={product.name}
             />
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Link
+                href="/contact"
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 text-sm font-semibold rounded-xl text-white transition-all hover:-translate-y-0.5"
+                style={{ backgroundColor: 'var(--secondary)' }}
+              >
+                Request a Quote
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a
+                href="tel:16745"
+                className="inline-flex items-center justify-center gap-2 px-8 py-4 text-sm font-semibold rounded-xl border border-border text-foreground hover:bg-surface-hover transition-all"
+              >
+                <Phone className="h-4 w-4" />
+                Call 16745
+              </a>
+            </div>
           </div>
 
           {/* Right — Product Info */}
@@ -153,23 +170,6 @@ export default async function ProductDetailPage({ params }) {
                 {product.shortDescription}
               </p>
             )}
-            <div className="flex flex-col sm:flex-row gap-4 mb-8">
-              <Link
-                href="/contact"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 text-sm font-semibold rounded-xl text-white transition-all hover:-translate-y-0.5"
-                style={{ backgroundColor: 'var(--secondary)' }}
-              >
-                Request a Quote
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <a
-                href="tel:16745"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 text-sm font-semibold rounded-xl border border-border text-foreground hover:bg-surface-hover transition-all"
-              >
-                <Phone className="h-4 w-4" />
-                Call 16745
-              </a>
-            </div>
 
             {/* Key Features (compact) */}
             {features.length > 0 && (

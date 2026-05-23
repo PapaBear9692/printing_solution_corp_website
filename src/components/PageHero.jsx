@@ -31,7 +31,7 @@ export function PageHero({ title, accentWord, subtitle, children }) {
         </svg>
       </div>
 
-      <div className="container relative z-10 py-16 md:py-24">
+      <div className="container relative z-10 py-24 md:py-36 lg:py-44">
         {children && <div className="mb-6">{children}</div>}
 
         <div className="text-center max-w-3xl mx-auto">
